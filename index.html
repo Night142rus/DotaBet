@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DotaBet — Ставь как играешь — с умом</title>
+<meta name="description" content="DotaBet — аналитика, прогнозы и бонусы букмекеров для Dota 2.">
+<style>
+:root{
+  --bg-primary:#0D0D0D; --bg-secondary:#141414; --bg-card:#1A1A1A; --bg-card-hover:#222;
+  --accent-red:#FF3B3B; --accent-purple:#8A2BE2; --accent-gold:#FFD700; --accent-green:#4CAF50;
+  --text-primary:#F0F0F0; --text-secondary:#B0B0B0; --text-muted:#6B6B6B;
+  --border-color:#2A2A2A; --radius-sm:8px; --radius-md:12px; --radius-lg:20px;
+  --transition:.25s cubic-bezier(.4,0,.2,1);
+  --shadow-glow:0 0 20px rgba(255,59,59,.15); --shadow-card:0 4px 24px rgba(0,0,0,.4);
+  --font-family:'Inter','Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:16px;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-family);background:var(--bg-primary);color:var(--text-primary);
+  line-height:1.6;overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column}
+
+/* ===== Modals ===== */
+.age-gate-overlay,.login-modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;
+  z-index:9999;backdrop-filter:blur(12px);animation:fadeIn .4s ease;
+}
+.age-gate-overlay.hidden,.login-modal-overlay.hidden{display:none}
+.age-gate-modal,.login-modal{
+  background:var(--bg-card);border:2px solid var(--accent-red);border-radius:var(--radius-lg);
+  padding:2.5rem 2rem;max-width:420px;width:90%;text-align:center;
+  box-shadow:0 0 60px rgba(255,59,59,.3),var(--shadow-card);animation:slideUp .5s ease;
+}
+.age-gate-modal .logo-icon{font-size:3rem;margin-bottom:.5rem}
+.age-gate-modal h2,.login-modal h2{font-size:1.8rem;font-weight:700;color:var(--accent-gold);margin-bottom:.5rem;letter-spacing:1px}
+.age-gate-modal p,.login-modal p{color:var(--text-secondary);font-size:.9rem;margin-bottom:1.5rem}
+.age-gate-buttons,.login-buttons{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.age-gate-btn,.login-btn{
+  padding:.75rem 2rem;border-radius:50px;font-weight:600;font-size:1rem;cursor:pointer;border:none;
+  transition:var(--transition);letter-spacing:.5px;min-width:130px;
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+}
+.age-gate-btn.confirm,.login-btn.steam{background:var(--accent-red);color:#fff;box-shadow:0 0 20px rgba(255,59,59,.4)}
+.age-gate-btn.confirm:hover,.login-btn.steam:hover{background:#ff2020;transform:translateY(-2px);box-shadow:0 0 35px rgba(255,59,59,.6)}
+.age-gate-btn.deny{background:transparent;color:var(--text-muted);border:2px solid var(--border-color)}
+.age-gate-btn.deny:hover{border-color:var(--text-muted);color:var(--text-secondary)}
+.login-btn.google{background:#fff;color:#333;box-shadow:0 2px 8px rgba(255,255,255,.2)}
+.login-btn.google:hover{background:#f0f0f0;transform:translateY(-2px)}
+.login-btn.google::before{content:"🌐";font-size:1.2rem}
+.login-btn.steam::before{content:"🎮";font-size:1.2rem}
+.login-modal-close{margin-top:1rem;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.9rem;transition:var(--transition)}
+.login-modal-close:hover{color:var(--text-primary)}
+
+/* ===== Header ===== */
+header{
+  position:sticky;top:0;z-index:1000;background:rgba(13,13,13,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border-color);padding:0 1rem;transition:var(--transition);
+}
+.header-inner{
+  max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;
+  height:64px;gap:1rem;
+}
+.logo{
+  display:flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--text-primary);
+  font-weight:800;font-size:1.5rem;letter-spacing:-.5px;white-space:nowrap;cursor:pointer;
+}
+.logo .logo-red{color:var(--accent-red)}
+.logo .logo-gold{color:var(--accent-gold);font-size:.8rem;font-weight:400;letter-spacing:1px;margin-left:2px}
+.logo-icon{font-size:1.8rem}
+.nav-desktop{display:flex;gap:.25rem;align-items:center;flex-wrap:wrap}
+.nav-link{
+  color:var(--text-secondary);text-decoration:none;padding:.5rem .9rem;border-radius:50px;
+  font-size:.875rem;font-weight:500;transition:var(--transition);cursor:pointer;
+  border:none;background:transparent;letter-spacing:.3px;white-space:nowrap;
+}
+.nav-link:hover,.nav-link.active{
+  color:var(--text-primary);background:rgba(255,255,255,.08);box-shadow:0 0 12px rgba(255,59,59,.2);
+}
+.nav-link.active{color:var(--accent-red);font-weight:600}
+.auth-area{display:flex;align-items:center;gap:.5rem}
+.auth-btn{
+  background:transparent;border:1px solid var(--border-color);color:var(--text-primary);
+  padding:.4rem 1rem;border-radius:50px;font-size:.875rem;font-weight:500;cursor:pointer;
+  transition:var(--transition);white-space:nowrap;display:flex;align-items:center;gap:.3rem;
+}
+.auth-btn:hover{border-color:var(--accent-red);color:var(--accent-red);box-shadow:0 0 15px rgba(255,59,59,.2)}
+.user-badge{display:flex;align-items:center;gap:.5rem;color:var(--text-primary);font-weight:500;font-size:.9rem}
+.user-badge .avatar{
+  width:28px;height:28px;border-radius:50%;background:var(--accent-purple);
+  display:flex;align-items:center;justify-content:center;font-size:.8rem;color:#fff;font-weight:700;
+}
+.logout-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.8rem;transition:var(--transition)}
+.logout-btn:hover{color:var(--accent-red)}
+.mobile-menu-toggle{
+  display:none;background:none;border:none;color:var(--text-primary);font-size:1.8rem;
+  cursor:pointer;padding:.25rem;transition:var(--transition);
+}
+.mobile-menu-toggle:hover{color:var(--accent-red)}
+
+.mobile-nav{
+  display:none;flex-direction:column;padding:.5rem 0 1rem;background:rgba(13,13,13,.98);
+  border-top:1px solid var(--border-color);animation:slideDown .3s ease;
+}
+.mobile-nav.open{display:flex}
+.mobile-nav .nav-link{padding:.9rem 1rem;border-radius:var(--radius-sm);font-size:1rem;text-align:left;border-bottom:1px solid var(--border-color)}
+.mobile-nav .nav-link:last-child{border-bottom:none}
+.mobile-auth-area{margin-top:.5rem;padding:.5rem 1rem}
+
+/* ===== Hero ===== */
+.hero{
+  padding:3rem 1rem 2rem;text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,rgba(138,43,226,.15) 0%,transparent 60%),var(--bg-primary);
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:600px;height:300px;background:radial-gradient(circle,rgba(255,59,59,.1) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero h1{
+  font-size:clamp(2rem,5vw,3rem);font-weight:900;letter-spacing:-1px;line-height:1.15;
+  color:var(--text-primary);max-width:800px;margin:0 auto 1rem;
+}
+.hero h1 .highlight-red{color:var(--accent-red);text-shadow:0 0 30px rgba(255,59,59,.5)}
+.hero h1 .highlight-gold{color:var(--accent-gold);text-shadow:0 0 30px rgba(255,215,0,.4)}
+.hero-subtitle{font-size:1.125rem;color:var(--text-secondary);max-width:600px;margin:0 auto 2rem;font-weight:400}
+.hero-cta{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.btn-primary{
+  background:var(--accent-red);color:#fff;padding:.9rem 2.2rem;border-radius:50px;font-weight:700;
+  font-size:1rem;text-decoration:none;transition:var(--transition);border:none;cursor:pointer;
+  letter-spacing:.5px;box-shadow:0 4px 20px rgba(255,59,59,.4);
+  display:inline-flex;align-items:center;gap:.5rem;
+}
+.btn-primary:hover{background:#ff2020;transform:translateY(-3px);box-shadow:0 8px 35px rgba(255,59,59,.6)}
+.btn-secondary{
+  background:transparent;color:var(--text-primary);padding:.9rem 2.2rem;border-radius:50px;
+  font-weight:600;font-size:1rem;text-decoration:none;transition:var(--transition);
+  border:2px solid var(--border-color);cursor:pointer;letter-spacing:.5px;
+  display:inline-flex;align-items:center;gap:.5rem;
+}
+.btn-secondary:hover{border-color:var(--accent-purple);color:var(--accent-purple);box-shadow:0 0 25px rgba(138,43,226,.3)}
+
+/* ===== Main ===== */
+main{flex:1;max-width:1280px;margin:0 auto;padding:1rem;width:100%}
+.section{display:none;animation:fadeInSection .45s ease}
+.section.active{display:block}
+.section-title{
+  font-size:1.5rem;font-weight:700;margin-bottom:.25rem;letter-spacing:-.5px;
+  display:flex;align-items:center;gap:.5rem;
+}
+.section-title .accent{color:var(--accent-red)}
+.section-subtitle{color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem}
+
+/* Live widget */
+.live-widget{
+  background:var(--bg-card);border-radius:var(--radius-lg);padding:1.2rem;
+  border:1px solid var(--border-color);margin-bottom:1.5rem;box-shadow:var(--shadow-card);
+  position:relative;overflow:hidden;
+}
+.live-widget::before{
+  content:'';position:absolute;top:0;left:0;width:100%;height:3px;
+  background:linear-gradient(90deg,var(--accent-red),var(--accent-purple),var(--accent-red));
+  animation:shimmer 2s infinite;
+}
+.live-header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}
+.live-dot{width:10px;height:10px;background:var(--accent-red);border-radius:50%;animation:pulse 1.5s infinite}
+.live-label{font-weight:700;color:var(--accent-red);font-size:.875rem;letter-spacing:1px;text-transform:uppercase}
+.live-match{
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;
+  padding:.5rem 0;border-bottom:1px solid var(--border-color);
+}
+.live-match:last-child{border-bottom:none}
+.live-team{font-weight:600;font-size:1rem;min-width:100px}
+.live-team.winner{color:var(--accent-gold)}
+.live-score{font-size:1.25rem;font-weight:800;color:var(--text-primary);padding:0 .5rem}
+.live-coeff{
+  color:var(--accent-purple);font-weight:700;font-size:.875rem;
+  background:rgba(138,43,226,.15);padding:.2rem .7rem;border-radius:50px;
+  animation:coeffPulse 2s infinite;
+}
+
+/* Grid / cards */
+.grid{display:grid;gap:1.2rem;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.card{
+  background:var(--bg-card);border-radius:var(--radius-md);padding:1.2rem;
+  border:1px solid var(--border-color);transition:var(--transition);cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.card:hover{
+  border-color:rgba(255,59,59,.4);box-shadow:var(--shadow-glow);
+  transform:translateY(-3px);background:var(--bg-card-hover);
+}
+.card-tag{
+  display:inline-block;padding:.15rem .6rem;border-radius:50px;font-size:.75rem;
+  font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:.5rem;
+}
+.card-tag.red{background:rgba(255,59,59,.15);color:var(--accent-red)}
+.card-tag.gold{background:rgba(255,215,0,.15);color:var(--accent-gold)}
+.card-tag.purple{background:rgba(138,43,226,.15);color:var(--accent-purple)}
+.card h3{font-size:1.125rem;font-weight:700;margin-bottom:.4rem;letter-spacing:-.3px}
+.card p{color:var(--text-secondary);font-size:.875rem;line-height:1.5}
+.card .card-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:.8rem;font-size:.75rem;color:var(--text-muted);
+}
+.card .coeff-badge{background:var(--accent-red);color:#fff;padding:.2rem .6rem;border-radius:50px;font-weight:700;font-size:.875rem}
+
+/* Bookmaker table */
+.bookmaker-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.bookmaker-table th{
+  text-align:left;padding:.7rem .5rem;color:var(--text-muted);font-weight:500;
+  font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border-color);
+}
+.bookmaker-table td{padding:.8rem .5rem;border-bottom:1px solid var(--border-color);vertical-align:middle}
+.bookmaker-table tr:hover td{background:rgba(255,255,255,.03)}
+.bk-logo{font-size:1.4rem;font-weight:800;letter-spacing:-.5px}
+.bk-rating{color:var(--accent-gold);font-weight:700}
+.bk-bonus{color:var(--accent-green);font-weight:600}
+.bk-link-btn{
+  background:var(--accent-red);color:#fff;border:none;padding:.4rem 1rem;border-radius:50px;
+  font-size:.75rem;font-weight:600;cursor:pointer;transition:var(--transition);
+  text-decoration:none;display:inline-block;white-space:nowrap;
+}
+.bk-link-btn:hover{background:#ff2020;box-shadow:0 0 15px rgba(255,59,59,.5)}
+
+/* Footer */
+footer{background:var(--bg-secondary);border-top:1px solid var(--border-color);padding:2rem 1rem;margin-top:2rem}
+.footer-inner{max-width:1280px;margin:0 auto;text-align:center}
+.footer-disclaimer{color:var(--text-muted);font-size:.75rem;max-width:700px;margin:0 auto 1rem;line-height:1.7}
+.footer-links{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem}
+.footer-links a{color:var(--text-secondary);text-decoration:none;font-size:.75rem;transition:var(--transition)}
+.footer-links a:hover{color:var(--accent-red)}
+.footer-copy{color:var(--text-muted);font-size:.75rem}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeInSection{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+@keyframes coeffPulse{0%,100%{opacity:.9}50%{opacity:.5}}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* Responsive */
+@media (max-width:768px){
+  .nav-desktop{display:none}
+  .mobile-menu-toggle{display:block}
+  .header-inner{height:56px}
+  .hero{padding:2rem .75rem 1.5rem}
+  .grid{grid-template-columns:1fr}
+  .bookmaker-table{font-size:.75rem}
+  .bookmaker-table th,.bookmaker-table td{padding:.5rem .3rem}
+  .bk-link-btn{padding:.3rem .6rem;font-size:.65rem}
+  main{padding:.5rem}
+  .section-title{font-size:1.25rem}
+  .auth-area{display:none}
+}
+@media (max-width:480px){
+  .hero h1{font-size:1.5rem}
+  .live-match{flex-direction:column;align-items:flex-start;gap:.3rem}
+  .age-gate-modal,.login-modal{padding:1.5rem 1rem}
+  .age-gate-buttons,.login-buttons{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- Age Gate -->
+<div id="ageGateOverlay" class="age-gate-overlay">
+  <div class="age-gate-modal">
+    <div class="logo-icon">⚔️</div>
+    <h2>DotaBet</h2>
+    <p>Сайт содержит информацию о ставках на киберспорт.<br>Пожалуйста, подтвердите свой возраст.</p>
+    <p style="font-size:.8rem;color:var(--text-muted)">Ставки на спорт связаны с риском. Играйте ответственно.</p>
+    <div class="age-gate-buttons">
+      <button class="age-gate-btn confirm" onclick="confirmAge()">Мне есть 18 лет</button>
+      <button class="age-gate-btn deny" onclick="denyAge()">Мне нет 18</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login modal -->
+<div id="loginModalOverlay" class="login-modal-overlay hidden">
+  <div class="login-modal">
+    <h2>Вход в аккаунт</h2>
+    <p>Выберите способ авторизации</p>
+    <div class="login-buttons">
+      <button class="login-btn steam" onclick="loginWith('steam')">Steam</button>
+      <button class="login-btn google" onclick="loginWith('google')">Google</button>
+    </div>
+    <button class="login-modal-close" onclick="closeLoginModal()">Отмена</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo" onclick="showSection('home'); return false;">
+      <span class="logo-icon">⚔️</span>
+      <span><span class="logo-red">Dota</span>Bet <span class="logo-gold">DIVINE</span></span>
+    </a>
+    <nav class="nav-desktop" id="desktopNav">
+      <button class="nav-link active" data-section="home" onclick="showSection('home')">Главная</button>
+      <button class="nav-link" data-section="predictions" onclick="showSection('predictions')">Прогнозы</button>
+      <button class="nav-link" data-section="tournaments" onclick="showSection('tournaments')">Турниры</button>
+      <button class="nav-link" data-section="academy" onclick="showSection('academy')">Академия</button>
+      <button class="nav-link" data-section="bonuses" onclick="showSection('bonuses')">Бонусы</button>
+      <button class="nav-link" data-section="bookmakers" onclick="showSection('bookmakers')">Букмекеры</button>
+    </nav>
+    <div class="auth-area" id="desktopAuthArea"></div>
+    <button class="mobile-menu-toggle" onclick="toggleMobileNav()" aria-label="Меню">☰</button>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <button class="nav-link active" data-section="home" onclick="showSection('home'); toggleMobileNav();">Главная</button>
+    <button class="nav-link" data-section="predictions" onclick="showSection('predictions'); toggleMobileNav();">Прогнозы</button>
+    <button class="nav-link" data-section="tournaments" onclick="showSection('tournaments'); toggleMobileNav();">Турниры</button>
+    <button class="nav-link" data-section="academy" onclick="showSection('academy'); toggleMobileNav();">Академия</button>
+    <button class="nav-link" data-section="bonuses" onclick="showSection('bonuses'); toggleMobileNav();">Бонусы</button>
+    <button class="nav-link" data-section="bookmakers" onclick="showSection('bookmakers'); toggleMobileNav();">Букмекеры</button>
+    <div class="mobile-auth-area" id="mobileAuthArea"></div>
+  </div>
+</header>
+
+<!-- Hero -->
+<div class="hero" id="heroSection">
+  <h1>Ставь <span class="highlight-red">как играешь</span> —<br>с <span class="highlight-gold">умом</span></h1>
+  <p class="hero-subtitle">Качественная аналитика, прогнозы и лучшие букмекеры для Dota 2. Мы не принимаем ставки — мы даём знание.</p>
+  <div class="hero-cta">
+    <a href="#" class="btn-primary" onclick="showSection('predictions'); return false;">📊 Смотреть прогнозы</a>
+    <a href="#" class="btn-secondary" onclick="showSection('academy'); return false;">📚 Академия беттинга</a>
+  </div>
+</div>
+
+<main>
+  <!-- HOME -->
+  <div class="section active" id="section-home">
+    <div class="live-widget">
+      <div class="live-header">
+        <div class="live-dot"></div>
+        <span class="live-label">Live сейчас</span>
+      </div>
+      <div class="live-match">
+        <span class="live-team winner">Team Spirit</span>
+        <span class="live-score">2 : 1</span>
+        <span class="live-team">BetBoom Team</span>
+        <span class="live-coeff">1.85 / 2.05</span>
+      </div>
+      <div class="live-match">
+        <span class="live-team">Gaimin Gladiators</span>
+        <span class="live-score">1 : 1</span>
+        <span class="live-team">Team Falcons</span>
+        <span class="live-coeff">1.92 / 1.98</span>
+      </div>
+      <div class="live-match">
+        <span class="live-team">Xtreme Gaming</span>
+        <span class="live-score">0 : 1</span>
+        <span class="live-team">Azure Ray</span>
+        <span class="live-coeff">2.10 / 1.75</span>
+      </div>
+    </div>
+
+    <h2 class="section-title">🔥 <span class="accent">Последние</span> прогнозы</h2>
+    <p class="section-subtitle">Экспертный анализ и рекомендации на сегодня</p>
+    <div class="grid" style="margin-bottom:1.5rem">
+      <div class="card" onclick="showSection('predictions')">
+        <span class="card-tag red">Live</span>
+        <h3>Team Spirit vs BetBoom — Тотал карт 2.5 больше</h3>
+        <p>Обе команды показывают агрессивный стиль. Ожидаем третью карту.</p>
+        <div class="card-footer"><span>⏱️ Обновлено: 5 мин назад</span><span class="coeff-badge">1.87</span></div>
+      </div>
+      <div class="card" onclick="showSection('predictions')">
+        <span class="card-tag gold">Эксперт</span>
+        <h3>Team Falcons — фора -1.5 по картам</h3>
+        <p>Falcons на пике формы, 5 побед подряд. Против GG статистика 3-1 в их пользу.</p>
+        <div class="card-footer"><span>👤 Аналитик Дима</span><span class="coeff-badge">2.10</span></div>
+      </div>
+      <div class="card" onclick="showSection('predictions')">
+        <span class="card-tag purple">First Blood</span>
+        <h3>Azure Ray — победа в первой крови</h3>
+        <p>AR выигрывают FB в 68% матчей за последний месяц.</p>
+        <div class="card-footer"><span>📊 Статистика</span><span class="coeff-badge">1.73</span></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">📅 <span class="accent">Предстоящие</span> матчи</h2>
+    <p class="section-subtitle">Календарь ближайших игр</p>
+    <div class="grid" style="margin-bottom:1.5rem">
+      <div class="card">
+        <span class="card-tag purple">ESL One</span>
+        <h3>Team Spirit vs Gaimin Gladiators</h3>
+        <p>🏟️ Сегодня, 19:00 МСК</p>
+        <div class="card-footer"><span>🎮 Bo3</span><span>📺 Twitch</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Riyadh Masters</span>
+        <h3>BetBoom Team vs Xtreme Gaming</h3>
+        <p>🏟️ Завтра, 17:00 МСК</p>
+        <div class="card-footer"><span>🎮 Bo3</span><span>📺 Twitch</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag red">The International</span>
+        <h3>Team Falcons vs Azure Ray</h3>
+        <p>🏟️ Через 3 дня, 21:00 МСК</p>
+        <div class="card-footer"><span>🎮 Bo5</span><span>📺 Twitch</span></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">🏆 <span class="accent">ТОП</span> букмекеров</h2>
+    <p class="section-subtitle">Лучшие предложения для Dota 2</p>
+    <div style="overflow-x:auto;margin-bottom:1rem">
+      <table class="bookmaker-table">
+        <thead>
+          <tr><th>Букмекер</th><th>Рейтинг</th><th>Бонус</th><th>Промокод</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="bk-logo">🎯 PARI</span></td>
+            <td class="bk-rating">9.8/10</td>
+            <td class="bk-bonus">5000₽ фрибет</td>
+            <td>DOTABET</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('PARI'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">🥇 BETBOOM</span></td>
+            <td class="bk-rating">9.6/10</td>
+            <td class="bk-bonus">100% до 10 000₽</td>
+            <td>DOTABET</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('BETBOOM'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">💰 WINLINE</span></td>
+            <td class="bk-rating">9.5/10</td>
+            <td class="bk-bonus">3000₽ фрибет</td>
+            <td>DOTABET</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('WINLINE'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">🎮 FONBET</span></td>
+            <td class="bk-rating">9.3/10</td>
+            <td class="bk-bonus">1500₽ без депозита</td>
+            <td>DOTABET</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('FONBET'); return false;">Перейти</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PREDICTIONS -->
+  <div class="section" id="section-predictions">
+    <h2 class="section-title">📊 <span class="accent">Прогнозы</span> и аналитика</h2>
+    <p class="section-subtitle">Экспертные разборы, статистика драфтов и форма команд</p>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag red">Live</span>
+        <h3>Team Spirit vs BetBoom — Тотал карт 2.5 больше</h3>
+        <p>Обе команды в отличной форме. Spirit выиграли 4 из 5 последних, BetBoom — 3 из 5. Ожидаем упорную борьбу.</p>
+        <div class="card-footer"><span>👤 Аналитик Паша</span><span class="coeff-badge">1.87</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Эксперт</span>
+        <h3>Team Falcons — фора -1.5 по картам против GG</h3>
+        <p>Falcons имеют винрейт 72% на последних 20 картах. GG показывают нестабильную игру в лейнинге.</p>
+        <div class="card-footer"><span>👤 Аналитик Дима</span><span class="coeff-badge">2.10</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">First Blood</span>
+        <h3>Azure Ray — первая кровь против Xtreme Gaming</h3>
+        <p>AR выигрывают FB в 68% матчей. Xtreme — только 42%. Статистика за последние 3 месяца.</p>
+        <div class="card-footer"><span>📊 Статистика</span><span class="coeff-badge">1.73</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Тотал</span>
+        <h3>Team Spirit vs BetBoom — Тотал убийств больше 45.5</h3>
+        <p>Средний тотал убийств в матчах этих команд — 48. Обе любят агрессивные драки.</p>
+        <div class="card-footer"><span>👤 Аналитик Макс</span><span class="coeff-badge">1.92</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag red">Фора</span>
+        <h3>Gaimin Gladiators — фора +1.5 по картам</h3>
+        <p>GG — команда с лучшим камбэком на сцене. Даже при 0:1 они возвращаются в 55% случаев.</p>
+        <div class="card-footer"><span>👤 Аналитик Дима</span><span class="coeff-badge">1.65</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">Драфт</span>
+        <h3>Team Falcons — победа на первой карте</h3>
+        <p>Falcons выигрывают первую карту в 75% матчей. Их драфт на ранней стадии — сильнейший в регионе.</p>
+        <div class="card-footer"><span>📊 Статистика</span><span class="coeff-badge">1.58</span></div>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem;text-align:center">
+      <button class="btn-secondary" onclick="subscribePredictions()">📩 Подписаться на прогнозы</button>
+    </div>
+  </div>
+
+  <!-- TOURNAMENTS -->
+  <div class="section" id="section-tournaments">
+    <h2 class="section-title">🏆 <span class="accent">Турниры</span> и команды</h2>
+    <p class="section-subtitle">Актуальные турнирные сетки и статистика команд</p>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag red">The International</span>
+        <h3>TI 2026 — Групповой этап</h3>
+        <p>16 команд, 2 группы. Начало: 15 октября 2026</p>
+        <div class="card-footer"><span>💰 Призовой фонд: $40M</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Riyadh Masters</span>
+        <h3>Riyadh Masters 2026</h3>
+        <p>12 команд. Начало: 2 июля 2026</p>
+        <div class="card-footer"><span>💰 Призовой фонд: $15M</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">ESL One</span>
+        <h3>ESL One Birmingham 2026</h3>
+        <p>8 команд. Начало: 20 апреля 2026</p>
+        <div class="card-footer"><span>💰 Призовой фонд: $1M</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">DPC</span>
+        <h3>DPC EEU Tour 3</h3>
+        <p>8 команд Восточной Европы</p>
+        <div class="card-footer"><span>📊 Форма команд обновлена</span></div>
+      </div>
+    </div>
+    <h3 style="margin-top:2rem;margin-bottom:.5rem">📊 Форма команд</h3>
+    <div class="grid" style="margin-top:.5rem">
+      <div class="card">
+        <h3>Team Spirit</h3>
+        <p>🇷🇺 Россия | Винрейт: 68% | Последние 5: W-W-L-W-W</p>
+        <div class="card-footer"><span>Рейтинг: #2</span></div>
+      </div>
+      <div class="card">
+        <h3>Team Falcons</h3>
+        <p>🇸🇦 Саудовская Аравия | Винрейт: 72% | Последние 5: W-W-W-W-L</p>
+        <div class="card-footer"><span>Рейтинг: #1</span></div>
+      </div>
+      <div class="card">
+        <h3>Gaimin Gladiators</h3>
+        <p>🇪🇺 Европа | Винрейт: 61% | Последние 5: L-W-L-W-W</p>
+        <div class="card-footer"><span>Рейтинг: #4</span></div>
+      </div>
+      <div class="card">
+        <h3>BetBoom Team</h3>
+        <p>🇷🇺 Россия | Винрейт: 58% | Последние 5: W-L-W-L-W</p>
+        <div class="card-footer"><span>Рейтинг: #5</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACADEMY -->
+  <div class="section" id="section-academy">
+    <h2 class="section-title">📚 <span class="accent">Академия</span> DotaBet</h2>
+    <p class="section-subtitle">Научись разбираться в ставках на Dota 2 с нуля</p>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag red">Основы</span>
+        <h3>Что такое тотал в Dota 2?</h3>
+        <p>Разбираем базовые понятия: тотал карт, тотал убийств, тотал минут. Как правильно читать линию.</p>
+        <div class="card-footer"><span>⏱️ 5 мин чтения</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Стратегия</span>
+        <h3>Как ставить на First Blood</h3>
+        <p>Статистика первых убийств по командам и героям. Какие факторы влияют на FB.</p>
+        <div class="card-footer"><span>⏱️ 7 мин чтения</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">Продвинутые</span>
+        <h3>Фора по картам: полный разбор</h3>
+        <p>Что означает фора -1.5, +1.5, как рассчитывается. Примеры на реальных матчах.</p>
+        <div class="card-footer"><span>⏱️ 8 мин чтения</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag red">Байбэк</span>
+        <h3>Что такое байбэк и когда он бывает</h3>
+        <p>Возврат ставки с коэффициентом 1.0. В каких случаях букмекер делает возврат.</p>
+        <div class="card-footer"><span>⏱️ 4 мин чтения</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Value</span>
+        <h3>Поиск value-ставок на Dota 2</h3>
+        <p>Как находить завышенные коэффициенты и зарабатывать на дистанции.</p>
+        <div class="card-footer"><span>⏱️ 10 мин чтения</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">Лейнинг</span>
+        <h3>Ставки на лейнинг: гайд</h3>
+        <p>Анализ ранней игры, выбор героев и влияние на результат первых 10 минут.</p>
+        <div class="card-footer"><span>⏱️ 6 мин чтения</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BONUSES -->
+  <div class="section" id="section-bonuses">
+    <h2 class="section-title">🎁 <span class="accent">Бонусы</span> и промокоды</h2>
+    <p class="section-subtitle">Актуальные предложения букмекеров для Dota 2</p>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag red">Фрибет</span>
+        <h3>PARI — 5000₽ за регистрацию</h3>
+        <p>Промокод: <strong style="color:var(--accent-gold)">DOTABET</strong></p>
+        <p>Бесплатная ставка на любой матч Dota 2. Минимальный депозит — 500₽.</p>
+        <div class="card-footer"><span>⏳ Действует до 31.12.2026</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag gold">Депозит</span>
+        <h3>BETBOOM — 100% до 10 000₽</h3>
+        <p>Промокод: <strong style="color:var(--accent-gold)">DOTABET</strong></p>
+        <p>Удвоение первого депозита. Отыгрыш — x5 на ставках с коэф. от 1.5.</p>
+        <div class="card-footer"><span>⏳ Бессрочно</span></div>
+      </div>
+      <div class="card">
+        <span class="card-tag purple">Без депозита</span>
+        <h3>FONBET — 1500₽ без депозита</h3>
+        <p>Промокод: <strong style="color:var(--accent-gold)">DOTABET</strong></p>
+        <p>Бесплатный фрибет за верификацию аккаунта. Только для новых игроков.</p>
+        <div class="card-footer"><span>⏳ Ограниченное предложение</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKMAKERS -->
+  <div class="section" id="section-bookmakers">
+    <h2 class="section-title">🏢 <span class="accent">Букмекеры</span> для Dota 2</h2>
+    <p class="section-subtitle">Сравнение надёжности, бонусов и коэффициентов</p>
+    <div style="overflow-x:auto">
+      <table class="bookmaker-table">
+        <thead>
+          <tr><th>Букмекер</th><th>Рейтинг</th><th>Бонус</th><th>Промокод</th><th>Коэф. Dota 2</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="bk-logo">🎯 PARI</span></td>
+            <td class="bk-rating">9.8/10</td>
+            <td class="bk-bonus">5000₽ фрибет</td>
+            <td>DOTABET</td>
+            <td>97.2%</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('PARI'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">🥇 BETBOOM</span></td>
+            <td class="bk-rating">9.6/10</td>
+            <td class="bk-bonus">100% до 10 000₽</td>
+            <td>DOTABET</td>
+            <td>96.8%</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('BETBOOM'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">💰 WINLINE</span></td>
+            <td class="bk-rating">9.5/10</td>
+            <td class="bk-bonus">3000₽ фрибет</td>
+            <td>DOTABET</td>
+            <td>96.5%</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('WINLINE'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">🎮 FONBET</span></td>
+            <td class="bk-rating">9.3/10</td>
+            <td class="bk-bonus">1500₽ без депозита</td>
+            <td>DOTABET</td>
+            <td>95.9%</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('FONBET'); return false;">Перейти</a></td>
+          </tr>
+          <tr>
+            <td><span class="bk-logo">⚡ LEON</span></td>
+            <td class="bk-rating">9.1/10</td>
+            <td class="bk-bonus">2000₽ фрибет</td>
+            <td>DOTABET</td>
+            <td>95.4%</td>
+            <td><a href="#" class="bk-link-btn" onclick="openBookmaker('LEON'); return false;">Перейти</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--text-muted);font-size:.75rem;margin-top:1rem;text-align:center">
+      * Коэффициенты обновлены 03.09.2026. Условия бонусов могут меняться — проверяйте на сайте букмекера.
+    </p>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <p class="footer-disclaimer">
+      ⚠️ DotaBet — информационно-аналитический портал. Мы не принимаем ставки и не являемся букмекерской конторой.
+      Ставки на спорт связаны с риском. Играйте ответственно.
+      Если вы чувствуете, что теряете контроль над игрой, обратитесь за помощью:
+      <a href="#" onclick="return false;" style="color:var(--accent-gold);text-decoration:none">Gambling Therapy</a>
+      или <a href="#" onclick="return false;" style="color:var(--accent-gold);text-decoration:none">Анонимные игроки</a>.
+    </p>
+    <div class="footer-links">
+      <a href="#" onclick="return false;">Ответственная игра</a>
+      <a href="#" onclick="return false;">Политика конфиденциальности</a>
+      <a href="#" onclick="return false;">Cookies</a>
+      <a href="#" onclick="return false;">Контакты</a>
+      <a href="#" onclick="return false;">Партнёрам</a>
+    </div>
+    <p class="footer-copy">© 2026 DotaBet. Все права защищены. 18+</p>
+  </div>
+</footer>
+
+<script>
+/* ===== Age gate ===== */
+function confirmAge(){
+  document.getElementById('ageGateOverlay').classList.add('hidden');
+  try{ localStorage.setItem('dotabet_age_confirmed','true'); }catch(e){}
+}
+function denyAge(){
+  alert('К сожалению, вы не можете пользоваться сайтом.');
+  window.location.href = 'https://www.google.com';
+}
+(function(){
+  try{
+    if(localStorage.getItem('dotabet_age_confirmed') === 'true'){
+      document.getElementById('ageGateOverlay').classList.add('hidden');
+    }
+  }catch(e){}
+})();
+
+/* ===== Auth ===== */
+function openLoginModal(){
+  document.getElementById('loginModalOverlay').classList.remove('hidden');
+}
+function closeLoginModal(){
+  document.getElementById('loginModalOverlay').classList.add('hidden');
+}
+function loginWith(provider){
+  let userName = '';
+  if(provider === 'steam'){ userName = 'SteamPlayer_7k'; }
+  else if(provider === 'google'){ userName = 'Gamer@gmail.com'; }
+  try{
+    localStorage.setItem('dotabet_user', JSON.stringify({
+      provider: provider,
+      name: userName,
+      avatar: userName.charAt(0).toUpperCase()
+    }));
+  }catch(e){}
+  closeLoginModal();
+  updateAuthUI();
+}
+function logout(){
+  try{ localStorage.removeItem('dotabet_user'); }catch(e){}
+  updateAuthUI();
+}
+function updateAuthUI(){
+  const desktopAuthArea = document.getElementById('desktopAuthArea');
+  const mobileAuthArea = document.getElementById('mobileAuthArea');
+  let userData = null;
+  try{
+    const stored = localStorage.getItem('dotabet_user');
+    if(stored){ userData = JSON.parse(stored); }
+  }catch(e){}
+
+  if(userData){
+    const html = `
+      <div class="user-badge">
+        <span class="avatar">${userData.avatar}</span>
+        <span>${userData.name}</span>
+        <button class="logout-btn" onclick="logout()" title="Выйти">⏻</button>
+      </div>`;
+    desktopAuthArea.innerHTML = html;
+    mobileAuthArea.innerHTML = html;
+  } else {
+    desktopAuthArea.innerHTML = `<button class="auth-btn" onclick="openLoginModal()">🔑 Войти</button>`;
+    mobileAuthArea.innerHTML = `<button class="auth-btn" onclick="openLoginModal()" style="width:100%">🔑 Войти через Steam / Google</button>`;
+  }
+}
+
+/* ===== Navigation ===== */
+function showSection(sectionId){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('section-' + sectionId);
+  if(target){ target.classList.add('active'); }
+
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.classList.toggle('active', link.dataset.section === sectionId);
+  });
+
+  const mobileNav = document.getElementById('mobileNav');
+  if(mobileNav.classList.contains('open')){
+    mobileNav.classList.remove('open');
+    const tgl = document.querySelector('.mobile-menu-toggle');
+    if(tgl) tgl.textContent = '☰';
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function toggleMobileNav(){
+  const mobileNav = document.getElementById('mobileNav');
+  mobileNav.classList.toggle('open');
+  const tgl = document.querySelector('.mobile-menu-toggle');
+  if(tgl) tgl.textContent = mobileNav.classList.contains('open') ? '✕' : '☰';
+}
+
+/* ===== Misc actions ===== */
+function openBookmaker(name){
+  alert('Переход к букмекеру: ' + name + '\nПромокод: DOTABET');
+}
+function subscribePredictions(){
+  const user = (function(){
+    try{ return JSON.parse(localStorage.getItem('dotabet_user')); }catch(e){ return null; }
+  })();
+  if(user){
+    alert('Спасибо, ' + user.name + '! Вы подписаны на прогнозы.');
+  } else {
+    openLoginModal();
+  }
+}
+
+/* ===== Live coefficients animation ===== */
+function updateLiveCoefficients(){
+  document.querySelectorAll('.live-coeff').forEach(coeff => {
+    const parts = coeff.textContent.split(' / ');
+    if(parts.length === 2){
+      const a = parseFloat(parts[0]);
+      const b = parseFloat(parts[1]);
+      if(!isNaN(a) && !isNaN(b)){
+        const na = (a + (Math.random() - .5) * .1).toFixed(2);
+        const nb = (b + (Math.random() - .5) * .1).toFixed(2);
+        coeff.textContent = na + ' / ' + nb;
+      }
+    }
+  });
+}
+setInterval(updateLiveCoefficients, 3000);
+
+/* ===== Escape key ===== */
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    const mobileNav = document.getElementById('mobileNav');
+    if(mobileNav.classList.contains('open')){
+      mobileNav.classList.remove('open');
+      const tgl = document.querySelector('.mobile-menu-toggle');
+      if(tgl) tgl.textContent = '☰';
+    }
+    closeLoginModal();
+  }
+});
+
+/* ===== Init ===== */
+document.addEventListener('DOMContentLoaded', function(){
+  updateAuthUI();
+  showSection('home');
+});
+</script>
+</body>
+</html>
